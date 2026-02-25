@@ -1,81 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Sidebar from './components/Sidebar';
 import TopNav from './components/TopNav';
-import Dashboard from './components/Dashboard';
-import { fetchCurrentWeather, fetchForecast, fetchHistorical, fetchMarine } from './services/api';
+import WeatherDashboard from './components/WeatherDashboard';
+import './App.css';
 
 function App() {
   const [activeTab, setActiveTab] = useState('current');
-  const [searchQuery, setSearchQuery] = useState('New York');
-  const [weatherData, setWeatherData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [query, setQuery] = useState('New York');
+  const [unit, setUnit] = useState('m'); // 'm' for Celsius, 'f' for Fahrenheit
 
-  const handleSearch = async () => {
-    if (!searchQuery) return;
-    setLoading(true);
-    setError(null);
-    try {
-      let data;
-      switch (activeTab) {
-        case 'forecast':
-          data = await fetchForecast(searchQuery);
-          break;
-        case 'historical':
-          data = await fetchHistorical(searchQuery, '2023-01-01'); // Example date
-          break;
-        case 'marine':
-          data = await fetchMarine(searchQuery);
-          break;
-        default:
-          data = await fetchCurrentWeather(searchQuery);
-      }
-
-      if (data.error) {
-        setError(data.error.info || "Failed to fetch weather data.");
-      } else {
-        setWeatherData(data);
-      }
-    } catch (err) {
-      setError("Network error. Please check your connection.");
-    } finally {
-      setLoading(false);
+  const handleSearch = (newQuery) => {
+    if (newQuery.trim()) {
+      setQuery(newQuery);
     }
   };
 
-  useEffect(() => {
-    handleSearch();
-  }, [activeTab]);
-
   return (
-    <div className="app-container">
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-deep)' }}>
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
-      <div className="main-layout">
+
+      <main style={{ marginLeft: '300px', flex: 1, position: 'relative' }}>
         <TopNav
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
           onSearch={handleSearch}
-          location={weatherData?.location}
+          searchQuery={query}
+          setSearchQuery={setQuery}
+          unit={unit}
+          setUnit={setUnit}
         />
 
-        {error && (
-          <div className="error-toast glass-card">
-            <span>{error}</span>
-            <button onClick={() => setError(null)}>×</button>
-          </div>
-        )}
+        <div className="scrollbar-hide" style={{ height: 'calc(100vh - 80px)', overflowY: 'auto' }}>
+          <WeatherDashboard activeTab={activeTab} query={query} units={unit} />
+        </div>
+      </main>
 
-        {loading && !weatherData ? (
-          <div className="initial-loading">
-            <div className="loader"></div>
-            <span>SkyGlass is initializing...</span>
-          </div>
-        ) : (
-          <Dashboard activeTab={activeTab} weatherData={weatherData} />
-        )}
-      </div>
-
-
+      {/* Background Decorative Elements */}
+      <div style={{ position: 'fixed', bottom: '5%', right: '5%', width: '300px', height: '300px', background: 'var(--accent-purple)', filter: 'blur(150px)', opacity: 0.1, zIndex: -1, borderRadius: '50%' }} />
+      <div style={{ position: 'fixed', top: '10%', left: '20%', width: '200px', height: '200px', background: 'var(--accent-cyan)', filter: 'blur(120px)', opacity: 0.1, zIndex: -1, borderRadius: '50%' }} />
     </div>
   );
 }
